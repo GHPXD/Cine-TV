@@ -1,0 +1,22 @@
+# Gradle / Android Studio
+.gradle/
+build/
+.idea/
+.kotlin/
+*.iml
+local.properties
+captures/
+
+# Assinatura (nunca vai para o Git)
+assinatura.properties
+*.jks
+*.keystore
+senha*.txt
+
+# APKs gerados
+*.apk
+*.aab
+
+# Prints de teste (podem mostrar dados da conta)
+testes/
+testes-celular/

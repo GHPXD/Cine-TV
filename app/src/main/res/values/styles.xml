@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/fundo</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:colorAccent">#FFC084FC</item>
+        <item name="android:colorControlActivated">#FFC084FC</item>
+        <item name="android:textColorHighlight">#80A855F7</item>
+    </style>
+    <style name="Tema.Player">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

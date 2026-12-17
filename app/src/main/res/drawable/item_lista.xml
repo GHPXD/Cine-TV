@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true"><shape><corners android:radius="10dp" /><solid android:color="#FF3D2870" /></shape></item>
+    <item android:state_focused="true"><shape><corners android:radius="10dp" /><gradient android:angle="0" android:startColor="#FF7C3AED" android:endColor="#FFC026D3" /></shape></item>
+    <item android:state_activated="true"><shape><corners android:radius="10dp" /><solid android:color="#FF2E1F55" /></shape></item>
+    <item android:drawable="@android:color/transparent" />
+</selector>
