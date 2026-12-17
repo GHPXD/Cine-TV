@@ -43,6 +43,12 @@ SERIES = [("201", "Coração de Seul", "11"), ("202", "Primavera em Busan", "11"
 CHANNELS = [("301", "TV Exemplo HD", "21"), ("302", "Canal Notícias 24h", "21"), ("303", "Rede Cultura Teste", "21"),
             ("304", "Esporte Total", "22"), ("305", "Arena Futebol", "22"), ("309", "Canal Protegido", "29")]
 
+# mais titulos para testar rolagem e fileiras (Filme de teste 1, 2, ...)
+for _i in range(36):
+    MOVIES.append((str(400 + _i), "Filme de teste %d (%d)" % (_i + 1, 2020 + _i % 6), "123"[_i % 3]))
+for _i in range(16):
+    SERIES.append((str(500 + _i), "Série de teste %d" % (_i + 1), "11" if _i % 2 else "12"))
+
 COLORS = [(124, 58, 237), (217, 70, 239), (14, 165, 233), (234, 88, 12), (22, 163, 74), (220, 38, 38), (202, 138, 4)]
 
 

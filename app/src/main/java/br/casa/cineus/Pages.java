@@ -176,7 +176,8 @@ final class Pages {
             r.setLayoutManager(new LinearLayoutManager(a, horizontal ? RecyclerView.HORIZONTAL : RecyclerView.VERTICAL, false));
             r.setItemAnimator(null);
             r.setClipToPadding(false);
-            r.setClipChildren(false);
+            // listas em pe recortam no proprio espaco: ao rolar, nada passa por cima do titulo
+            r.setClipChildren(horizontal);
             r.setOverScrollMode(View.OVER_SCROLL_NEVER);
             r.setHasFixedSize(true);
             return r;
@@ -186,11 +187,13 @@ final class Pages {
             RecyclerView r = new RecyclerView(a);
             r.setLayoutManager(new GridLayoutManager(a, span));
             r.setItemAnimator(null);
+            // recorta no proprio espaco (as capas nao sobem por cima do titulo);
+            // a margem interna deixa espaco para a capa crescer no foco da TV
             r.setClipToPadding(false);
-            r.setClipChildren(false);
+            r.setClipChildren(true);
             r.setOverScrollMode(View.OVER_SCROLL_NEVER);
             r.setHasFixedSize(true);
-            r.setPadding(0, dp(6), 0, dp(20));
+            r.setPadding(dp(phone ? 0 : 6), dp(6), dp(phone ? 0 : 6), dp(20));
             return r;
         }
 
@@ -555,6 +558,10 @@ final class Pages {
 
     // ================================================================ Filmes / Series
 
+    /**
+     * Celular: uma fileira por categoria (rola para o lado com todos os titulos); tocar no nome abre a grade.
+     * TV: categorias na lateral e grade ao lado.
+     */
     static final class Catalog extends Page {
         private final int type;
         private final Cats cats = new Cats();
@@ -565,6 +572,13 @@ final class Pages {
         private int loadingPos = -1, sel = -1, sort;
         private Runnable pending;
         private List<Item> raw = new ArrayList<>();
+        // celular: fileiras
+        private RecyclerView rows;
+        private Rows rowsAd;
+        private View gridBox;
+        private final List<Integer> rowPos = new ArrayList<>();
+        private final java.util.Map<String, List<Item>> lists = new java.util.HashMap<>();
+        private final RecyclerView.RecycledViewPool pool = new RecyclerView.RecycledViewPool();
 
         Catalog(MainActivity a, int type) {
             super(a);
@@ -577,13 +591,10 @@ final class Pages {
         @Override View build() {
             LinearLayout content = new LinearLayout(a);
             content.setOrientation(LinearLayout.VERTICAL);
-            content.setClipChildren(false);
             header = Ui.one(Ui.text(a, "", phone ? 17 : 18, Ui.WHITE, true));
-            content.addView(header);
             status = Ui.text(a, "Carregando categorias…", 12.5f, Ui.DIM, false);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-2, -2);
             slp.topMargin = dp(5);
-            content.addView(status, slp);
             int[] c = phone ? card(3, 32) : new int[]{100, 150};
             grid = grid(phone ? 3 : 5);
             gridAd = new Adapters.Posters(a, c[0], c[1], false, (it, p) -> Ui.open(a, it, null));
@@ -591,48 +602,93 @@ final class Pages {
             grid.setAdapter(gridAd);
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -1);
             glp.topMargin = dp(4);
-            content.addView(grid, glp);
 
-            if (phone) {
-                LinearLayout col = new LinearLayout(a);
-                col.setOrientation(LinearLayout.VERTICAL);
-                col.setPadding(side(), dp(4), side(), 0);
-                col.setClipChildren(false);
-                col.addView(pageTitle(type == Item.MOVIE ? "Filmes" : "Séries"));
-                LinearLayout chips = new LinearLayout(a);
-                chips.setGravity(Gravity.CENTER_VERTICAL);
-                catChip = catChip(v -> pickCat());
-                chips.addView(catChip);
-                favChip = Ui.chip(a, "Favoritos", R.drawable.ic_biblioteca, v -> {
-                    if (cats.loaded) loadCat(0);
-                });
-                LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
-                fl.setMarginStart(dp(8));
-                chips.addView(favChip, fl);
-                chips.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
-                chips.addView(Ui.iconButton(a, R.drawable.ic_ordenar, v -> cycleSort()), new LinearLayout.LayoutParams(dp(40), dp(40)));
-                col.addView(chips);
-                View line = new View(a);
-                line.setBackgroundColor(Ui.LINE);
-                LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, 1);
-                ll.setMargins(0, dp(12), 0, dp(14));
-                col.addView(line, ll);
-                col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-                return col;
+            if (!phone) {
+                content.addView(header);
+                content.addView(status, slp);
+                content.addView(grid, glp);
+                LinearLayout row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(side(), dp(14), dp(20), 0);
+                catAd = new Adapters.Texts(a, this::clickCat, this::focusCat);
+                catList = list(false);
+                catList.setAdapter(catAd);
+                row.addView(sideColumn("Categorias", catList), new LinearLayout.LayoutParams(dp(180), -1));
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, -1, 1);
+                rlp.setMarginStart(dp(16));
+                row.addView(content, rlp);
+                return row;
             }
 
-            LinearLayout row = new LinearLayout(a);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setPadding(side(), dp(14), dp(20), 0);
-            row.setClipChildren(false);
-            catAd = new Adapters.Texts(a, this::clickCat, this::focusCat);
-            catList = list(false);
-            catList.setAdapter(catAd);
-            row.addView(sideColumn("Categorias", catList), new LinearLayout.LayoutParams(dp(180), -1));
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, -1, 1);
-            rlp.setMarginStart(dp(22));
-            row.addView(content, rlp);
-            return row;
+            // celular: titulo, chips e, embaixo, as fileiras (ou a grade de uma categoria)
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(side(), dp(4), side(), 0);
+            col.addView(pageTitle(type == Item.MOVIE ? "Filmes" : "Séries"));
+            LinearLayout chips = new LinearLayout(a);
+            chips.setGravity(Gravity.CENTER_VERTICAL);
+            catChip = catChip(v -> pickCat());
+            chips.addView(catChip);
+            favChip = Ui.chip(a, "Favoritos", R.drawable.ic_biblioteca, v -> {
+                if (cats.loaded) openGrid(0);
+            });
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+            fl.setMarginStart(dp(8));
+            chips.addView(favChip, fl);
+            chips.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
+            chips.addView(Ui.iconButton(a, R.drawable.ic_ordenar, v -> cycleSort()), new LinearLayout.LayoutParams(dp(40), dp(40)));
+            col.addView(chips);
+            View line = new View(a);
+            line.setBackgroundColor(Ui.LINE);
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, 1);
+            ll.setMargins(0, dp(12), 0, 0);
+            col.addView(line, ll);
+
+            FrameLayout body = new FrameLayout(a);
+            rows = list(false);
+            rows.setPadding(0, dp(4), 0, dp(20));
+            rows.setItemViewCacheSize(4);
+            rowsAd = new Rows();
+            rows.setAdapter(rowsAd);
+            body.addView(rows, new FrameLayout.LayoutParams(-1, -1));
+            TextView empty = status;
+            empty.setPadding(0, dp(14), 0, 0);
+
+            // grade de uma categoria (abre por cima das fileiras)
+            LinearLayout gb = new LinearLayout(a);
+            gb.setOrientation(LinearLayout.VERTICAL);
+            gb.setBackgroundColor(Ui.BG);
+            LinearLayout gh = new LinearLayout(a);
+            gh.setGravity(Gravity.CENTER_VERTICAL);
+            gh.setPadding(0, dp(8), 0, 0);
+            ImageView back = Ui.iconButton(a, R.drawable.ic_voltar, v -> closeGrid());
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(36), dp(36));
+            bl.setMarginStart(dp(-8));
+            gh.addView(back, bl);
+            LinearLayout ht = new LinearLayout(a);
+            ht.setOrientation(LinearLayout.VERTICAL);
+            ht.setPadding(dp(6), 0, 0, 0);
+            ht.addView(header);
+            TextView gs = Ui.text(a, "", 12.5f, Ui.DIM, false);
+            ht.addView(gs, slp);
+            gh.addView(ht, new LinearLayout.LayoutParams(0, -2, 1));
+            gb.addView(gh);
+            gb.addView(grid, glp);
+            gb.setVisibility(View.GONE);
+            body.addView(gb, new FrameLayout.LayoutParams(-1, -1));
+            gridBox = gb;
+            gridStatus = gs;
+            col.addView(empty);
+            col.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+            return col;
+        }
+
+        private TextView gridStatus;
+
+        /** Texto de estado: na TV fica sobre a grade; no celular, o da grade aberta. */
+        private void setStatus(String s) {
+            if (phone) gridStatus.setText(s);
+            else status.setText(s);
         }
 
         @Override void show() {
@@ -643,17 +699,52 @@ final class Pages {
             Xtream.async(() -> App.I.xt.categoriesSync(type), (l, e) -> {
                 if (l == null) {
                     status.setText(e + (phone ? "  (toque em Categorias para tentar de novo)" : "  (aperte OK numa categoria para tentar de novo)"));
+                    status.setVisibility(View.VISIBLE);
                     return;
                 }
                 cats.fill(l);
-                if (catAd != null) catAd.set(cats.labels);
-                boolean favEmpty = App.I.store.favList(type).isEmpty();
-                int first = favEmpty && cats.shown.size() > 1 ? 1 : 0;
                 int adult = jumpToAdult ? firstAdult(cats.shown) : -1;
                 jumpToAdult = false;
+                if (phone) {
+                    status.setVisibility(View.GONE);
+                    lists.clear();
+                    buildRows();
+                    catChip.setActivated(true);
+                    if (adult >= 0) openGrid(adult);
+                    return;
+                }
+                catAd.set(cats.labels);
+                boolean favEmpty = App.I.store.favList(type).isEmpty();
+                int first = favEmpty && cats.shown.size() > 1 ? 1 : 0;
                 loadCat(adult >= 0 ? adult : first);
-                if (adult >= 0 && catList != null) focusSelected(catList, catAd);
+                if (adult >= 0) focusSelected(catList, catAd);
             });
+        }
+
+        /** Celular: Favoritos (se houver) e cada categoria do servidor viram uma fileira. */
+        private void buildRows() {
+            rowPos.clear();
+            for (int i = 0; i < cats.shown.size(); i++) {
+                if (cats.isLock(i)) continue;
+                if (i == 0 && App.I.store.favList(type).isEmpty()) continue;
+                rowPos.add(i);
+            }
+            rowsAd.notifyDataSetChanged();
+        }
+
+        private void openGrid(int pos) {
+            gridBox.setVisibility(View.VISIBLE);
+            favChip.setActivated(pos == 0);
+            catChip.setActivated(pos != 0);
+            loadCat(pos);
+        }
+
+        private void closeGrid() {
+            gridBox.setVisibility(View.GONE);
+            favChip.setActivated(false);
+            catChip.setActivated(true);
+            sel = -1;
+            buildRows();
         }
 
         /** Celular: lista de categorias num dialogo. */
@@ -686,9 +777,13 @@ final class Pages {
                 });
                 return;
             }
-            if (pending != null && catList != null) catList.removeCallbacks(pending);
+            if (phone) {
+                openGrid(pos);
+                return;
+            }
+            if (pending != null) catList.removeCallbacks(pending);
             if (sel != pos) loadCat(pos);
-            if (!phone) grid.post(() -> {
+            grid.post(() -> {
                 View first = grid.getLayoutManager().findViewByPosition(0);
                 if (first != null) first.requestFocus();
             });
@@ -698,10 +793,6 @@ final class Pages {
             if (pos < 0 || pos >= cats.shown.size()) return;
             sel = pos;
             if (catAd != null) catAd.select(pos);
-            if (phone) {
-                favChip.setActivated(pos == 0);
-                catChip.setActivated(pos != 0);
-            }
             loadingPos = pos;
             Xtream.Category c = cats.shown.get(pos);
             header.setText(c == null ? "Favoritos" : c.name);
@@ -709,23 +800,33 @@ final class Pages {
                 List<Item> f = App.I.store.favList(type);
                 raw = f;
                 gridAd.set(f);
-                status.setText(f.isEmpty() ? (phone ? "Toque no + de um título (ou segure a capa) para favoritar."
+                setStatus(f.isEmpty() ? (phone ? "Toque no + de um título (ou segure a capa) para favoritar."
                         : "Segure OK numa capa para favoritar.") : count(f.size(), one(), many()));
                 return;
             }
-            status.setText("Carregando…");
+            List<Item> cached = lists.get(c.id);
+            if (cached != null) {
+                showGrid(cached);
+                return;
+            }
+            setStatus("Carregando…");
             gridAd.set(null);
             Xtream.async(() -> App.I.xt.itemsSync(type, c.id), (l, e) -> {
                 if (loadingPos != pos) return;
                 if (l == null) {
-                    status.setText(e);
+                    setStatus(e);
                     return;
                 }
-                raw = l;
-                gridAd.set(sorted(l));
-                status.setText(l.isEmpty() ? "Nada nesta categoria." : count(l.size(), one(), many()));
-                grid.scrollToPosition(0);
+                if (phone) lists.put(c.id, l);
+                showGrid(l);
             });
+        }
+
+        private void showGrid(List<Item> l) {
+            raw = l;
+            gridAd.set(sorted(l));
+            setStatus(l.isEmpty() ? "Nada nesta categoria." : count(l.size(), one(), many()));
+            grid.scrollToPosition(0);
         }
 
         /** Ordem: do servidor, mais recentes ou A-Z. */
@@ -742,10 +843,12 @@ final class Pages {
             Ui.toast(a, sort == 0 ? "Ordem do servidor" : sort == 1 ? "Mais recentes primeiro" : "Ordem alfabética (A–Z)");
             gridAd.set(sorted(raw));
             grid.scrollToPosition(0);
+            if (rowsAd != null) rowsAd.notifyDataSetChanged();
         }
 
         @Override void resume() {
             gridAd.notifyDataSetChanged();
+            if (rowsAd != null && cats.loaded && gridBox.getVisibility() != View.VISIBLE) buildRows();
         }
 
         @Override boolean enter() { return catList != null && focusSelected(catList, catAd); }
@@ -755,11 +858,16 @@ final class Pages {
         @Override boolean relock() {
             if (!(cats.loaded && cats.showingAdult && !App.adultUnlocked)) return false;
             gridAd.set(null);
+            if (gridBox != null) gridBox.setVisibility(View.GONE);
             loadCats();
             return true;
         }
 
         @Override boolean back() {
+            if (gridBox != null && gridBox.getVisibility() == View.VISIBLE) {
+                closeGrid();
+                return true;
+            }
             View f = a.getCurrentFocus();
             if (catList != null && f != null && grid.findContainingItemView(f) != null) {
                 View s = catList.getLayoutManager().findViewByPosition(Math.max(0, catAd.selected));
@@ -769,6 +877,105 @@ final class Pages {
                 }
             }
             return false;
+        }
+
+        /** Celular: as fileiras (nome da categoria + capas rolando de lado). Cada uma carrega quando aparece. */
+        private final class Rows extends RecyclerView.Adapter<Rows.H> {
+            final class H extends RecyclerView.ViewHolder {
+                final TextView title, info;
+                final RecyclerView list;
+                final Adapters.Posters ad;
+                String key = "";
+
+                H(LinearLayout box, TextView title, TextView info, RecyclerView list, Adapters.Posters ad) {
+                    super(box);
+                    this.title = title;
+                    this.info = info;
+                    this.list = list;
+                    this.ad = ad;
+                }
+            }
+
+            @Override public H onCreateViewHolder(android.view.ViewGroup p, int t) {
+                LinearLayout box = new LinearLayout(a);
+                box.setOrientation(LinearLayout.VERTICAL);
+                LinearLayout head = new LinearLayout(a);
+                head.setGravity(Gravity.CENTER_VERTICAL);
+                head.setClickable(true);
+                head.setBackgroundResource(R.drawable.linha);
+                head.setPadding(0, dp(6), 0, dp(6));
+                LinearLayout tx = new LinearLayout(a);
+                tx.setOrientation(LinearLayout.VERTICAL);
+                TextView title = Ui.one(Ui.text(a, "", 16, Ui.WHITE, true));
+                tx.addView(title);
+                TextView info = Ui.text(a, "", 12, Ui.DIM, false);
+                LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(-2, -2);
+                il.topMargin = dp(3);
+                tx.addView(info, il);
+                head.addView(tx, new LinearLayout.LayoutParams(0, -2, 1));
+                ImageView more = Ui.icon(a, R.drawable.ic_seta, Ui.ACCENT);
+                head.addView(more, new LinearLayout.LayoutParams(dp(24), dp(24)));
+                box.addView(head, new LinearLayout.LayoutParams(-1, -2));
+                RecyclerView r = list(true);
+                r.setPadding(0, dp(4), dp(24), dp(2));
+                r.setRecycledViewPool(pool);
+                ((LinearLayoutManager) r.getLayoutManager()).setInitialPrefetchItemCount(4);
+                Adapters.Posters ad = new Adapters.Posters(a, 104, 156, false, (it, i) -> Ui.open(a, it, null));
+                r.setAdapter(ad);
+                box.addView(r, new LinearLayout.LayoutParams(-1, -2));
+                RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(-1, -2);
+                lp.topMargin = dp(14);
+                box.setLayoutParams(lp);
+                H h = new H(box, title, info, r, ad);
+                head.setOnClickListener(v -> {
+                    int i = h.getBindingAdapterPosition();
+                    if (i >= 0 && i < rowPos.size()) openGrid(rowPos.get(i));
+                });
+                return h;
+            }
+
+            @Override public void onBindViewHolder(H h, int i) {
+                int pos = rowPos.get(i);
+                Xtream.Category c = cats.shown.get(pos);
+                String key = c == null ? "★" : c.id;
+                boolean same = key.equals(h.key);
+                h.key = key;
+                h.title.setText(c == null ? "Favoritos" : c.name);
+                List<Item> l = c == null ? App.I.store.favList(type) : lists.get(key);
+                if (l != null) {
+                    fill(h, l, same);
+                    return;
+                }
+                h.info.setText("Carregando…");
+                h.ad.set(null);
+                show(h, true);
+                Xtream.async(() -> App.I.xt.itemsSync(type, c.id), (r, e) -> {
+                    if (r != null) lists.put(key, r);
+                    if (!key.equals(h.key)) return;
+                    if (r == null) h.info.setText(e);
+                    else fill(h, r, false);
+                });
+            }
+
+            private void fill(H h, List<Item> l, boolean keepScroll) {
+                show(h, !l.isEmpty());
+                h.info.setText(count(l.size(), one(), many()));
+                h.ad.set(sorted(l));
+                if (!keepScroll) h.list.scrollToPosition(0);
+            }
+
+            /** Categoria vazia: a fileira some. */
+            private void show(H h, boolean on) {
+                RecyclerView.LayoutParams lp = (RecyclerView.LayoutParams) h.itemView.getLayoutParams();
+                int want = on ? -2 : 0;
+                if (lp.height != want) {
+                    lp.height = want;
+                    h.itemView.setLayoutParams(lp);
+                }
+                h.itemView.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+            }
+
+            @Override public int getItemCount() { return rowPos.size(); }
         }
     }
 
