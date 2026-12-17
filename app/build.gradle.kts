@@ -4,12 +4,17 @@ plugins {
     id("com.android.application")
 }
 
-// Assinatura do APK de release: lida de "assinatura.properties" (fora do Git).
+// Assinatura do APK de release. Padrao: a chave da casa, ao lado do projeto
+//   ../launcher/assinatura/inicio.jks  (apelido "inicio", senha em senha.txt)
+// Para outra chave, crie "assinatura.properties" (fora do Git):
 //   storeFile=caminho/para/chave.jks
 //   keyAlias=apelido
 //   passwordFile=caminho/para/arquivo-com-a-senha.txt   (ou storePassword=... / keyPassword=...)
-// Sem esse arquivo, o release e assinado com a chave de debug (serve para testar).
+// Se a chave nao existir, o release e assinado com a chave de debug (serve so para testar).
 val assinatura = Properties().apply {
+    setProperty("storeFile", "../launcher/assinatura/inicio.jks")
+    setProperty("keyAlias", "inicio")
+    setProperty("passwordFile", "../launcher/assinatura/senha.txt")
     val f = rootProject.file("assinatura.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }

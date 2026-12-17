@@ -24,8 +24,9 @@ O APK sai em `app/build/outputs/apk/release/app-release.apk`.
 
 ### Assinatura
 
-Sem configuração, o release é assinado com a chave de debug (bom para testar).
-Para usar a sua chave, crie `assinatura.properties` na raiz (ele fica fora do Git):
+Por padrão o release é assinado com a chave em `../launcher/assinatura/inicio.jks` (senha em `senha.txt`
+na mesma pasta), fora do repositório. Se ela não existir, usa a chave de debug (bom só para testar).
+Para usar outra chave, crie `assinatura.properties` na raiz (ele fica fora do Git):
 
 ```properties
 storeFile=caminho/para/sua-chave.jks
