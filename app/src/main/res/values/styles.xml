@@ -3,9 +3,13 @@
     <style name="Tema" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@drawable/fundo</item>
         <item name="android:windowContentOverlay">@null</item>
-        <item name="android:colorAccent">#FFC084FC</item>
-        <item name="android:colorControlActivated">#FFC084FC</item>
-        <item name="android:textColorHighlight">#80A855F7</item>
+        <!-- sem a caixa cinza do Android: o foco do app e o contorno/fundo ambar -->
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:statusBarColor">#FF10100F</item>
+        <item name="android:navigationBarColor">#FF151513</item>
+        <item name="android:colorAccent">#FFD8B77D</item>
+        <item name="android:colorControlActivated">#FFD8B77D</item>
+        <item name="android:textColorHighlight">#80D8B77D</item>
     </style>
     <style name="Tema.Player">
         <item name="android:windowBackground">@android:color/black</item>

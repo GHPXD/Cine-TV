@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta Cineus TV -->
+    <color name="carvao">#FF10100F</color>
+    <color name="grafite">#FF1D1D1A</color>
+    <color name="ambar">#FFD8B77D</color>
+    <color name="marfim">#FFEDE9E0</color>
+    <color name="cinza">#FF898780</color>
+    <color name="icone_fundo">#FF110C08</color>
+</resources>

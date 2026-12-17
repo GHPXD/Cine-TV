@@ -45,6 +45,22 @@ final class Store {
     void setPin(String p) { sp.edit().putString("pin", p).apply(); }
     boolean liveHls() { return sp.getBoolean("liveHls", true); }
     void setLiveHls(boolean v) { sp.edit().putBoolean("liveHls", v).apply(); }
+    /** Toca o proximo episodio sozinho ao terminar. */
+    boolean autoNext() { return sp.getBoolean("autoNext", true); }
+    void setAutoNext(boolean v) { sp.edit().putBoolean("autoNext", v).apply(); }
+
+    /** Ultimo canal assistido (card "Ultimo canal" do Ao vivo). */
+    Item lastLive() {
+        String s = sp.getString("lastLive", "");
+        if (s.isEmpty()) return null;
+        try {
+            return Item.fromJson(new JSONObject(s));
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    void setLastLive(Item it) { sp.edit().putString("lastLive", it.toJson().toString()).apply(); }
 
     // ---------------------------------------------------------------- favoritos
     private JSONObject favs() {

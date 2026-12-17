@@ -77,7 +77,7 @@ final class Img {
                 c.setConnectTimeout(10_000);
                 c.setReadTimeout(20_000);
                 c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent", "CineTV/1.1 (Android)");
+                c.setRequestProperty("User-Agent", "CineusTV/1.2 (Android)");
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(tmp)) {
                     byte[] buf = new byte[16 * 1024];
                     int n;

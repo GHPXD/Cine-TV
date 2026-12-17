@@ -1,12 +1,15 @@
 # Cine-TV
 
-Player de IPTV leve para **Android TV / projetores e celular**, no mesmo APK.
+**Cineus TV**: player de IPTV leve para **Android TV / projetores e celular**, no mesmo APK.
+Visual escuro com detalhes em âmbar (paleta: Carvão `#10100F`, Grafite `#1D1D1A`, Âmbar `#D8B77D`,
+Marfim `#EDE9E0`, Cinza `#898780`). Ícone e marca em `docs/marca/`.
 Funciona com qualquer conta **Xtream Codes** (servidor, usuário e senha digitados no próprio aparelho).
 
 - Filmes, séries (temporadas, próximo episódio automático) e TV ao vivo com EPG curto.
-- "Continuar assistindo", favoritos e busca em tudo.
-- Conteúdo adulto escondido atrás de PIN (padrão `0000`, troque em **Config**).
-- Feito para aparelhos fracos: Java puro + ExoPlayer (Media3), APK de ~0,8 MB, abre em ~0,5 s num projetor de 1 GB.
+- Início com destaque, "Continuar assistindo", Biblioteca (favoritos) e busca em tudo
+  (na TV, com teclado na tela para o controle remoto).
+- Conteúdo adulto escondido atrás de PIN (padrão `0000`, troque em **Configurações**).
+- Feito para aparelhos fracos: Java puro + ExoPlayer (Media3), APK de ~1 MB, abre em ~0,5 s num projetor de 1 GB.
 - TV: navegação toda pelo controle remoto. Celular: tela em pé, abas embaixo, player com toque
   (arrastar a barra, toque duplo para voltar/avançar 10 s).
 
@@ -47,12 +50,20 @@ python ferramentas/servidor_teste.py
 
 No emulador: servidor `http://10.0.2.2:8099`, usuário `teste`, senha `teste123`.
 
+Para ver o visual de **TV** num celular ou emulador (sem projetor por perto):
+
+```powershell
+adb shell setprop debug.cineus.tv 1
+```
+
+Feche e abra o app. Para voltar ao visual de celular, use `0` no lugar de `1`.
+
 ## Estrutura
 
 | Arquivo | O que faz |
 |---|---|
 | `Xtream.java` | API Xtream, cache em disco, limpeza dos nomes de categorias e títulos |
-| `MainActivity.java` / `Pages.java` | Abas Início, Filmes, Séries, Ao vivo, Buscar, Config |
+| `MainActivity.java` / `Pages.java` | Abas Início, Filmes, Séries, Ao vivo, Biblioteca, Busca e Configurações |
 | `DetailsActivity.java` | Detalhes de filme/série, temporadas e episódios |
 | `PlayerActivity.java` | Player (VOD e ao vivo, troca de canal, controles de toque) |
 | `Ui.java` | Estilo, detecção TV/celular, PIN |

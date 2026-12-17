@@ -102,7 +102,7 @@ public class PlayerActivity extends Activity {
         setContentView(buildUi());
 
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
-                .setUserAgent("CineTV/1.1 (Android)")
+                .setUserAgent("CineusTV/1.2 (Android)")
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15_000)
                 .setReadTimeoutMs(20_000);
@@ -161,7 +161,7 @@ public class PlayerActivity extends Activity {
         root.addView(frame, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
 
         spinner = new ProgressBar(this);
-        spinner.setIndeterminateTintList(ColorStateList.valueOf(0xFFC084FC));
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(Ui.ACCENT));
         root.addView(spinner, new FrameLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48), Gravity.CENTER));
 
         msg = Ui.text(this, "", 16, Ui.WHITE, true);
@@ -187,7 +187,7 @@ public class PlayerActivity extends Activity {
         if (phone) {
             // celular: barra arrastavel para pular para qualquer ponto
             SeekBar sb = new SeekBar(this);
-            sb.setThumbTintList(ColorStateList.valueOf(0xFFF5D0FE));
+            sb.setThumbTintList(ColorStateList.valueOf(Ui.ACCENT));
             sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                     if (user && player != null && player.getDuration() > 0) {
@@ -209,8 +209,8 @@ public class PlayerActivity extends Activity {
             bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         }
         bar.setMax(1000);
-        bar.setProgressTintList(ColorStateList.valueOf(0xFFD946EF));
-        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x55FFFFFF));
+        bar.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
+        bar.setProgressBackgroundTintList(ColorStateList.valueOf(0x55EDE9E0));
         prow.addView(bar, new LinearLayout.LayoutParams(0, Ui.dp(this, phone ? 32 : 6), 1));
         time = Ui.text(this, "", 13, Ui.WHITE, false);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
@@ -262,7 +262,7 @@ public class PlayerActivity extends Activity {
             if (player != null) player.setPlayWhenReady(!player.getPlayWhenReady());
             showOverlay();
         });
-        playBtn.setBackgroundResource(R.drawable.botao_principal);
+        Ui.primary(playBtn);
         vodControls.addView(playBtn);
         vodControls.addView(ctl("10s  ⏩", v -> seek(10_000)));
         box.addView(vodControls);
@@ -297,6 +297,7 @@ public class PlayerActivity extends Activity {
         index = i;
         item = list.get(i);
         live = item.type == Item.LIVE;
+        if (live) App.I.store.setLastLive(item);
         triedTs = !App.I.store.liveHls();
         retries = 0;
         msg.setVisibility(View.GONE);
@@ -361,7 +362,7 @@ public class PlayerActivity extends Activity {
         if (!live && item != null) {
             App.I.store.saveProgress(item, player.getDuration(), player.getDuration());
         }
-        if (item != null && item.type == Item.EPISODE && index + 1 < list.size()) {
+        if (item != null && item.type == Item.EPISODE && index + 1 < list.size() && App.I.store.autoNext()) {
             start(index + 1, false);
         } else if (!live) {
             finish();

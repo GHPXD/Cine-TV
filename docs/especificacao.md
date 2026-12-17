@@ -1,4 +1,4 @@
-# Cine TV — especificação (2026-12-17)
+# Cineus TV — especificação (2026-12-17)
 
 Player de IPTV próprio, feito primeiro para o projetor HY300 (Android 11, 1 GB RAM, ARM 32-bit, 1280x720 @ 240 dpi)
 e agora também para celular (mesmo APK),
@@ -68,3 +68,12 @@ ficam ocultas. Desbloqueio por PIN de 4 dígitos (padrão 0000, trocável em Con
 - O id interno continua `br.casa.cineus` (e as preferências `cineus`) para a atualização
   manter login e progresso de quem já usava o app com o nome antigo.
 - `ferramentas/servidor_teste.py`: servidor Xtream falso com títulos inventados, para testar sem conta real.
+
+## Cineus TV (1.2)
+- Novo nome, ícone (fundo transparente; ícone adaptativo no celular) e paleta Carvão/Grafite/Âmbar/Marfim/Cinza.
+- Abas: Início, Filmes, Séries, Ao vivo, Biblioteca. Busca e Configurações pelos ícones do topo.
+- Celular: abas com ícones embaixo; categorias num seletor; ordenar (servidor, recentes, A–Z);
+  cartão "Último canal" no Ao vivo; selos de qualidade (4K/FHD/HD/SD) pelo nome do canal.
+- TV: destaque com imagem larga; Ao vivo em 3 colunas com programação atual e barra de progresso;
+  busca com teclado na tela; Configurações com seções na lateral.
+- Configurações novas: "Próximo episódio" (liga/desliga a reprodução automática).

@@ -468,7 +468,7 @@ final class Xtream {
         c.setConnectTimeout(12_000);
         c.setReadTimeout(40_000);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "CineTV/1.1 (Android)");
+        c.setRequestProperty("User-Agent", "CineusTV/1.2 (Android)");
         int code = c.getResponseCode();
         if (code >= 400) {
             c.disconnect();
